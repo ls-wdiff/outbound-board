@@ -1,0 +1,11 @@
+{
+  "name": "Outbond Routes",
+  "short_name": "OB Routes",
+  "description": "AFCO Daily Route Board",
+  "start_url": "/outbound-board/route-board.html",
+  "scope": "/outbound-board/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+}

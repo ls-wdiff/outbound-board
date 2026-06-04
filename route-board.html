@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Route Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #21262d;
+      --muted:     #3d444d;
+      --text:      #e6edf3;
+      --sub:       #848d97;
+
+      --green:     #2ea043;
+      --green-dim: #0f2d16;
+      --green-txt: #56d364;
+
+      --amber:     #d29922;
+      --amber-dim: #261c00;
+      --amber-txt: #e3b341;
+
+      --blue:      #1f6feb;
+      --blue-dim:  #0d1f3c;
+      --blue-txt:  #58a6ff;
+
+      --red:       #da3633;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', -apple-system, sans-serif;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    #header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #header-left { display: flex; flex-direction: column; gap: 1px; }
+    #day-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 32px; font-weight: 900;
+      letter-spacing: 0.03em; line-height: 1;
+      text-transform: uppercase; color: var(--text);
+    }
+    #date-label { font-size: 12px; color: var(--sub); font-weight: 500; letter-spacing: 0.04em; }
+    #clock {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 28px; font-weight: 700; color: var(--sub); letter-spacing: 0.05em;
+    }
+
+    /* ── TAB BAR ─────────────────────────────────────── */
+    #tab-bar {
+      position: sticky;
+      top: 69px;
+      z-index: 49;
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+    }
+    .tab {
+      flex: 1; background: none; border: none;
+      color: var(--sub);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 10px 0; cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      margin-bottom: -1px;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--blue-txt); }
+
+    /* ── NOTICE BAR ─────────────────────────────────── */
+    #notice {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px; color: var(--sub);
+      text-align: center; padding: 6px 12px;
+      letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    #notice span { color: var(--amber-txt); font-weight: 700; }
+
+    /* ── TODAY SECTIONS ──────────────────────────────── */
+    .section { padding: 0 12px; margin-top: 14px; }
+    .section-head {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-pip { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .pip-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .pip-amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .pip-blue  { background: var(--blue);  box-shadow: 0 0 6px var(--blue);  }
+    .section-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .lbl-green { color: var(--green-txt); }
+    .lbl-amber { color: var(--amber-txt); }
+    .lbl-blue  { color: var(--blue-txt);  }
+    .section-day-tag {
+      margin-left: auto; font-size: 11px; color: var(--muted);
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+
+    /* ── ROUTE CARDS ─────────────────────────────────── */
+    .route-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .route-card {
+      border-radius: 10px; padding: 14px 10px 12px;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 7px; border: 1px solid; position: relative; overflow: hidden;
+    }
+    .route-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .card-green { background: var(--green-dim); border-color: #1a4429; }
+    .card-green::before { background: var(--green); }
+    .card-amber { background: var(--amber-dim); border-color: #3d2a00; }
+    .card-amber::before { background: var(--amber); }
+    .card-blue  { background: var(--blue-dim);  border-color: #0d2a52; }
+    .card-blue::before  { background: var(--blue); }
+
+    .route-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 30px; font-weight: 900; letter-spacing: 0.04em;
+      line-height: 1; text-align: center;
+    }
+    .card-green .route-num { color: var(--green-txt); }
+    .card-amber .route-num { color: var(--amber-txt); }
+    .card-blue  .route-num { color: var(--blue-txt);  }
+
+    .stage-badge {
+      font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 10px; border-radius: 99px;
+    }
+    .card-green .stage-badge { background: #0f3d1e; color: var(--green-txt); border: 1px solid #1a5c2b; }
+    .card-amber .stage-badge { background: #3d2200; color: var(--amber-txt); border: 1px solid #5c3500; }
+    .card-blue  .stage-badge { background: #0a1e3d; color: var(--blue-txt);  border: 1px solid #0d2d5c; }
+    .stage-unknown { opacity: 0.45; }
+
+    .route-note { font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber-txt); text-align: center; }
+
+    .empty-state { text-align: center; font-size: 13px; color: var(--muted); padding: 18px 0 6px; font-style: italic; letter-spacing: 0.02em; }
+
+    .section-divider { height: 1px; background: var(--border); margin: 14px 12px 0; }
+
+    /* ── PENDLETON TOGGLE ────────────────────────────── */
+    #pendleton-toggle-wrap {
+      margin: 14px 12px 0; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; align-items: center; gap: 10px;
+    }
+    #pendleton-toggle-label { font-size: 12px; color: var(--sub); flex: 1; line-height: 1.3; }
+    #pendleton-toggle-label strong {
+      display: block; color: var(--amber-txt);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 15px; font-weight: 700; letter-spacing: 0.06em;
+    }
+    #pendleton-btn {
+      background: var(--muted); color: var(--bg); border: none; border-radius: 8px;
+      padding: 8px 16px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 16px; font-weight: 900; letter-spacing: 0.1em;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+      min-width: 64px; text-align: center;
+    }
+    #pendleton-btn.yes { background: var(--green); color: #fff; }
+    #pendleton-btn.no  { background: var(--red);   color: #fff; }
+
+    /* ── ALL ROUTES VIEW ─────────────────────────────── */
+    .day-block { margin: 12px 12px 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    .day-block-today { border-color: var(--blue); box-shadow: 0 0 0 1px rgba(31,111,235,0.25); }
+
+    .day-block-head {
+      background: var(--surface); padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-block-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 20px; font-weight: 900; letter-spacing: 0.1em;
+      color: var(--text); text-transform: uppercase;
+    }
+    .today-badge {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+      color: var(--blue-txt); background: var(--blue-dim);
+      border: 1px solid var(--blue); border-radius: 4px; padding: 2px 8px;
+    }
+    .day-block-body { background: var(--bg); padding: 10px; }
+
+    .sub-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      margin-bottom: 6px; padding-left: 2px;
+    }
+    .sub-pip { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .sub-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    #footer {
+      margin: 20px 12px 28px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px; font-size: 10px; color: var(--muted);
+      text-align: center; line-height: 1.5;
+      letter-spacing: 0.03em; text-transform: uppercase;
+    }
+    #footer span { color: var(--sub); }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <div id="header-left">
+      <div id="day-label">—</div>
+      <div id="date-label">—</div>
+    </div>
+    <div id="clock">—</div>
+  </div>
+
+  <div id="tab-bar">
+    <button class="tab active" id="tab-today" onclick="switchTab('today')">Today</button>
+    <button class="tab"        id="tab-all"   onclick="switchTab('all')">All Routes</button>
+  </div>
+
+  <div id="notice">
+    <span>★</span> WC / LTL / HOUSE picked after Pick &amp; Loads daily
+  </div>
+
+  <div id="root"></div>
+
+  <div id="footer">
+    <span>Stage numbers shown on each card · Use Today tab to set 410F week on Fridays</span>
+  </div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const SCHEDULE = {
+  0: { yes: [], no: [] }, // Sunday
+  1: { // Monday
+    yes: [
+      { route: '110CS', stage: 3 },
+      { route: '310B',  stage: 8 },
+      { route: '320CW', stage: 1 },
+    ],
+    no: [
+      { route: '410O', stage: 2 },
+      { route: '320A', stage: 7 },
+      { route: '210F', stage: 4 },
+    ]
+  },
+  2: { // Tuesday
+    yes: [
+      { route: '310D', stage: 3 },
+      { route: '310E', stage: 8 },
+      { route: '310A', stage: 7 },
+    ],
+    no: [
+      { route: '310C', stage: 2 },
+      { route: '410H', stage: 5 },
+      { route: '410S', stage: 1 },
+    ]
+  },
+  3: { // Wednesday
+    yes: [
+      { route: '210T',  stage: 4 },
+      { route: '410CS', stage: 3 },
+      { route: '110N',  stage: 5 },
+      { route: '510K',  stage: 2 },
+      { route: '420BT', stage: 1 },
+    ],
+    no: [
+      { route: '510J',  stage: 8 },
+      { route: '520BT', stage: 1 },
+    ]
+  },
+  4: { // Thursday — no YES routes
+    yes: [],
+    no: [
+      { route: '110L', stage: 5 },
+      { route: '110M', stage: 5 },
+      { route: '110R', stage: 4 },
+      { route: '110P', stage: 3 },
+    ]
+  },
+  5: { // Friday / Saturday
+    yes: [
+      { route: '120O', stage: 8 },
+      { route: '210D', stage: 8 },
+      { route: '210O', stage: 3 },
+      { route: '110O', stage: 4 },
+      { route: '210C', stage: 2 },
+      { route: '410F', stage: 5, everyOtherWeek: true },
+    ],
+    no: []
+  },
+  6: null, // Saturday — resolved to Friday at runtime
+};
+
+const DAY_NAMES   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// ── PENDLETON STATE ───────────────────────────────────────────────────────────
+function getISOWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+function getPendletonState() {
+  try {
+    const now = new Date();
+    const key = `${now.getFullYear()}-W${getISOWeek(now)}`;
+    const stored = JSON.parse(localStorage.getItem('pendleton') || 'null');
+    if (stored && stored.week === key) return stored.active;
+  } catch(_) {}
+  return null;
+}
+function setPendletonState(val) {
+  try {
+    const now = new Date();
+    const key = `${now.getFullYear()}-W${getISOWeek(now)}`;
+    localStorage.setItem('pendleton', JSON.stringify({ week: key, active: val }));
+  } catch(_) {}
+}
+
+let pendletonActive = getPendletonState();
+let currentView = 'today';
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function padZero(n) { return n < 10 ? '0' + n : '' + n; }
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    `${padZero(now.getHours())}:${padZero(now.getMinutes())}`;
+}
+
+function updateHeader() {
+  const now = new Date();
+  document.getElementById('day-label').textContent = DAY_NAMES[now.getDay()].toUpperCase();
+  document.getElementById('date-label').textContent =
+    `${MONTH_NAMES[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  updateClock();
+}
+
+function renderCard(r, colorClass) {
+  const stageText    = (r.stage !== null && r.stage !== undefined) ? `Stage ${r.stage}` : 'Stage —';
+  const unknownClass = (r.stage === null || r.stage === undefined)  ? ' stage-unknown'   : '';
+  const noteHtml     = r.everyOtherWeek ? `<div class="route-note">Every other week</div>` : '';
+  return `
+    <div class="route-card card-${colorClass}">
+      <div class="route-num">${r.route}</div>
+      <div class="stage-badge${unknownClass}">${stageText}</div>
+      ${noteHtml}
+    </div>`;
+}
+
+// ── TAB SWITCH ────────────────────────────────────────────────────────────────
+function switchTab(view) {
+  currentView = view;
+  document.getElementById('tab-today').classList.toggle('active', view === 'today');
+  document.getElementById('tab-all').classList.toggle('active',   view === 'all');
+  view === 'today' ? renderToday() : renderAll();
+}
+
+// ── TODAY VIEW ────────────────────────────────────────────────────────────────
+function renderSection(label, dayTag, routes, colorClass, pipClass, lblClass) {
+  const grid = routes.length === 0
+    ? `<div class="empty-state">No routes</div>`
+    : `<div class="route-grid">${routes.map(r => renderCard(r, colorClass)).join('')}</div>`;
+  return `
+    <div class="section">
+      <div class="section-head">
+        <div class="section-pip ${pipClass}"></div>
+        <div class="section-label ${lblClass}">${label}</div>
+        <div class="section-day-tag">${dayTag}</div>
+      </div>
+      ${grid}
+    </div>`;
+}
+
+function renderPendletonToggle() {
+  const btnClass = pendletonActive === true ? 'yes' : (pendletonActive === false ? 'no' : '');
+  const btnLabel = pendletonActive === true ? 'YES' : (pendletonActive === false ? 'NO'  : '?');
+  return `
+    <div id="pendleton-toggle-wrap">
+      <div id="pendleton-toggle-label">
+        <strong>410F — Pendleton</strong>
+        Pick &amp; Load this week?
+      </div>
+      <button id="pendleton-btn" class="${btnClass}" onclick="cyclePendleton()">${btnLabel}</button>
+    </div>`;
+}
+
+function cyclePendleton() {
+  pendletonActive = (pendletonActive === true) ? false : true;
+  setPendletonState(pendletonActive);
+  currentView === 'today' ? renderToday() : renderAll();
+}
+
+function renderToday() {
+  const now       = new Date();
+  const today     = now.getDay();
+  const yesterday = (today + 6) % 7;
+
+  const resolvedToday     = (today     === 6) ? 5 : today;
+  const resolvedYesterday = (yesterday === 6) ? 5 : yesterday;
+
+  const todayData     = SCHEDULE[resolvedToday]     || { yes: [], no: [] };
+  const yesterdayData = SCHEDULE[resolvedYesterday] || { yes: [], no: [] };
+
+  let todayYes = todayData.yes.filter(r => r.everyOtherWeek ? pendletonActive === true : true);
+
+  const yestDayLabel = today === 6 ? 'FRIDAY' : DAY_NAMES[yesterday].toUpperCase();
+  const todayLabel   = today === 6 ? 'SAT (FRI SCHED)' : 'TODAY';
+
+  let html = '';
+  html += renderSection('Pick &amp; Load — Today', todayLabel, todayYes, 'green', 'pip-green', 'lbl-green');
+  if (today === 5 || today === 6) html += renderPendletonToggle();
+  html += '<div class="section-divider"></div>';
+  html += renderSection("Yesterday's Loads (No P&amp;L)", yestDayLabel, yesterdayData.no, 'amber', 'pip-amber', 'lbl-amber');
+  html += '<div class="section-divider"></div>';
+  html += renderSection('Regular Routes — Today', todayLabel, todayData.no, 'blue', 'pip-blue', 'lbl-blue');
+
+  document.getElementById('root').innerHTML = html;
+}
+
+// ── ALL ROUTES VIEW ───────────────────────────────────────────────────────────
+function renderAll() {
+  const now      = new Date();
+  const todayRaw = now.getDay();
+  // Resolve today for highlight purposes (Saturday highlights Friday)
+  const todayResolved = (todayRaw === 6) ? 5 : todayRaw;
+
+  // Days to display in order: Mon → Fri
+  const days = [1, 2, 3, 4, 5];
+  let html = '';
+
+  for (const dayIdx of days) {
+    const data    = SCHEDULE[dayIdx] || { yes: [], no: [] };
+    const isToday = (dayIdx === todayResolved);
+    const dayName = DAY_NAMES[dayIdx];
+    const satNote = (dayIdx === 5) ? ' &amp; SAT' : '';
+
+    const todayBadge = isToday
+      ? `<span class="today-badge">${todayRaw === 6 ? 'SAT TODAY' : 'TODAY'}</span>`
+      : '';
+
+    let body = '';
+
+    // YES sub-section
+    if (data.yes.length > 0) {
+      const yesCards = data.yes.map(r => renderCard(r, 'green')).join('');
+      body += `
+        <div class="sub-label lbl-green">
+          <span class="sub-pip pip-green"></span>Pick &amp; Load
+        </div>
+        <div class="route-grid">${yesCards}</div>`;
+    }
+
+    // Divider between sub-sections if both exist
+    if (data.yes.length > 0 && data.no.length > 0) {
+      body += '<div class="sub-divider"></div>';
+    }
+
+    // NO sub-section
+    if (data.no.length > 0) {
+      const noCards = data.no.map(r => renderCard(r, 'blue')).join('');
+      body += `
+        <div class="sub-label lbl-blue">
+          <span class="sub-pip pip-blue"></span>Regular
+        </div>
+        <div class="route-grid">${noCards}</div>`;
+    }
+
+    if (data.yes.length === 0 && data.no.length === 0) {
+      body = '<div class="empty-state">No routes scheduled</div>';
+    }
+
+    html += `
+      <div class="day-block${isToday ? ' day-block-today' : ''}">
+        <div class="day-block-head">
+          <span class="day-block-name">${dayName.toUpperCase()}${satNote}</span>
+          ${todayBadge}
+        </div>
+        <div class="day-block-body">${body}</div>
+      </div>`;
+  }
+
+  document.getElementById('root').innerHTML = html;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+updateHeader();
+renderToday();
+
+setInterval(updateClock, 1000);
+setInterval(() => { updateHeader(); switchTab(currentView); }, 60000);
+</script>
+</body>
+</html>
